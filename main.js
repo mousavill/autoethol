@@ -1,6 +1,7 @@
 "use strict";
 
 require("module-alias/register");
+const path = require("path");
 
 const Config = require("@/config/index.js");
 
