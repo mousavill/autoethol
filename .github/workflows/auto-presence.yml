@@ -2,9 +2,8 @@ name: Ethol Auto Presence
 
 on:
   schedule:
-    # Jalan otomatis Senin-Jumat jam 07:00 WIB (00:00 UTC) dan jam 13:00 WIB (06:00 UTC)
-    # Ubah angka jam UTC sesuai jadwal kuliahmu (WIB = UTC + 7)
-    - cron: "0 0,6 * * 1-5"
+    # Jalan 24 jam setiap hari tiap 5 menit (UTC)
+    - cron: "*/5 * * * *"
   workflow_dispatch: # Supaya bisa dites manual kapan saja
 
 jobs:
