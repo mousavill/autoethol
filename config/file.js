@@ -1,28 +1,31 @@
 const fs = require("fs");
+const path = require("path");
 const writeFile = require("../helpers/write-file");
 
-//  eslint-disable-next-line
-let BASE_PATH = __dirname.substring(0, __dirname.length - 6);
+let BASE_PATH = path.resolve(__dirname, "..");
+
+// Pastikan folder temp ada agar tidak error saat membuat file di dalamnya
+const tempDir = path.join(BASE_PATH, "temp");
+if (!fs.existsSync(tempDir)) {
+  fs.mkdirSync(tempDir, { recursive: true });
+}
 
 let TOKEN_PATH = (email) => {
-  let path = `${BASE_PATH}/temp/token-${email}.txt`;
+  let filePath = `${BASE_PATH}/temp/token-${email}.txt`;
 
-  // if file not exist create it
-  if (!fs.existsSync(path)) {
-    // make file
-    writeFile(path, "");
+  if (!fs.existsSync(filePath)) {
+    writeFile(filePath, "");
   }
-  return path;
+  return filePath;
 };
-let ETHOL_CONF_PATH = (email) => {
-  let path = `${BASE_PATH}/temp/ethol-${email}.js`;
 
-  // if file not exist create it
-  if (!fs.existsSync(path)) {
-    // make file
-    writeFile(path, "");
+let ETHOL_CONF_PATH = (email) => {
+  let filePath = `${BASE_PATH}/temp/ethol-${email}.js`;
+
+  if (!fs.existsSync(filePath)) {
+    writeFile(filePath, "");
   }
-  return path;
+  return filePath;
 };
 
 let CREDENTIALS_PATH = BASE_PATH + "/credentials.json";
