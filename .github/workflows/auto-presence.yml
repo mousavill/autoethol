@@ -1,0 +1,37 @@
+name: Ethol Auto Presence
+
+on:
+  schedule:
+    # Jalan otomatis Senin-Jumat jam 07:00 WIB (00:00 UTC) dan jam 13:00 WIB (06:00 UTC)
+    # Ubah angka jam UTC sesuai jadwal kuliahmu (WIB = UTC + 7)
+    - cron: "0 0,6 * * 1-5"
+  workflow_dispatch: # Supaya bisa dites manual kapan saja
+
+jobs:
+  run-presence:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Create credentials.js from Secrets
+        env:
+          ETHOL_CREDENTIALS_JSON: ${{ secrets.ETHOL_CREDENTIALS_JSON }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(process.env.ETHOL_CREDENTIALS_JSON);
+            fs.writeFileSync("credentials.js", "module.exports = " + JSON.stringify(data, null, 2) + ";\n");
+          '
+
+      - name: Run auto presence script
+        run: node main.js
