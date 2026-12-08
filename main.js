@@ -6,7 +6,7 @@ const Config = require("@/config/index.js");
 
 const { Presence } = require("./lib/actions");
 const { ClientRequest } = require("./helpers");
-const confs = require(Config.path.BASE_PATH + "./credentials.js");
+const confs = require(path.join(Config.path.BASE_PATH, "credentials.js"));
 
 const main = async () => {
   for (let configIndex = 0; configIndex < confs.length; configIndex++) {
