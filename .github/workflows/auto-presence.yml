@@ -2,7 +2,7 @@ name: Ethol Auto Presence
 
 on:
   schedule:
-    # Jalan 24 jam setiap hari tiap 5 menit (UTC)
+    # Jalan 24 jam setiap hari tiap menit (UTC)
     - cron: "* * * * *"
   workflow_dispatch: # Supaya bisa dites manual kapan saja
 
