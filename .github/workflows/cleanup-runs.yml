@@ -1,10 +1,7 @@
 name: Cleanup Completed Runs
 
 on:
-  schedule:
-    # Jalan otomatis setiap jam (menit ke-0 setiap jam, UTC)
-    - cron: "0 * * * *"
-  workflow_dispatch: # Supaya bisa dites manual kapan saja
+  workflow_dispatch:
 
 permissions:
   actions: write
@@ -20,20 +17,60 @@ jobs:
           REPO: ${{ github.repository }}
           CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
-          # Ambil semua run dengan status "completed" (kecuali run pembersih itu sendiri)
-          RUN_IDS=$(gh run list \
-            --repo "$REPO" \
-            --status completed \
-            --limit 500 \
-            --json databaseId \
-            --jq ".[] | select(.databaseId != ($CURRENT_RUN_ID | tonumber)) | .databaseId")
+          node -e '
+            const repo = process.env.REPO;
+            const token = process.env.GH_TOKEN;
+            const currentRunId = String(process.env.CURRENT_RUN_ID);
+            const headers = {
+              "Authorization": `Bearer ${token}`,
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "User-Agent": "cleanup-runs-script"
+            };
 
-          if [ -z "$RUN_IDS" ]; then
-            echo "Tidak ada completed run lain untuk dihapus."
-            exit 0
-          fi
+            (async () => {
+              let page = 1;
+              let deletedCount = 0;
 
-          for id in $RUN_IDS; do
-            echo "Menghapus run ID: $id"
-            gh run delete "$id" --repo "$REPO" --yes || true
-          done
+              while (true) {
+                const res = await fetch(
+                  `https://api.github.com/repos/${repo}/actions/runs?status=completed&per_page=100&page=${page}`,
+                  { headers }
+                );
+                if (!res.ok) {
+                  throw new Error(`Gagal mengambil daftar run: ${res.status} ${await res.text()}`);
+                }
+
+                const data = await res.json();
+                const runs = data.workflow_runs || [];
+                if (runs.length === 0) break;
+
+                for (const run of runs) {
+                  // Lewati run pembersih ini sendiri jika sudah terhitung completed
+                  if (String(run.id) === currentRunId) continue;
+
+                  const delRes = await fetch(
+                    `https://api.github.com/repos/${repo}/actions/runs/${run.id}`,
+                    { method: "DELETE", headers }
+                  );
+
+                  if (delRes.status === 204) {
+                    deletedCount++;
+                  } else {
+                    console.log(`Gagal hapus run #${run.id}: status ${delRes.status}`);
+                  }
+
+                  // Jeda kecil agar tidak memicu secondary rate limit GitHub API
+                  await new Promise((r) => setTimeout(r, 150));
+                }
+
+                if (runs.length < 100) break;
+                page++;
+              }
+
+              console.log(`Selesai. Total completed run yang dihapus: ${deletedCount}`);
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
