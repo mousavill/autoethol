@@ -1,27 +1,32 @@
 const ClientRequest = require("./client-request");
 const Config = require("../config");
-let options = {
-  method: "post",
-  url: Config.whatsapp.url,
-  headers: {
-    "Content-Type": "application/json",
-  },
-  data: null,
-};
 
 module.exports = async (d) => {
   try {
-    options.data = JSON.stringify({
-      target: Config.whatsapp.phone + "@s.whatsapp.net",
-      args: {
-        text: d,
-      },
-    });
+    const token = Config.telegram?.token || process.env.TELEGRAM_BOT_TOKEN;
+    const chatId = Config.telegram?.chatId || process.env.TELEGRAM_CHAT_ID;
+    const enabled = Config.telegram?.enable;
 
-    let response = await ClientRequest(options);
-    console.log(response.data);
-    // eslint-disable-next-line
+    if (!enabled || !token || !chatId || !d) {
+      return;
+    }
+
+    const options = {
+      method: "post",
+      url: `https://api.telegram.org/bot${token}/sendMessage`,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      data: {
+        chat_id: chatId,
+        text: String(d),
+      },
+    };
+
+    const response = await ClientRequest(options);
+    console.log("Telegram terkirim:", response.data?.ok ?? true);
   } catch (error) {
+    console.error("Gagal kirim Telegram:", error.message || String(error));
     return;
   }
 };
