@@ -5,7 +5,10 @@ module.exports = async (d) => {
   try {
     const token = Config.telegram?.token || process.env.TELEGRAM_BOT_TOKEN;
     const chatId = Config.telegram?.chatId || process.env.TELEGRAM_CHAT_ID;
-    const enabled = Config.telegram?.enable;
+    const enabled =
+      Config.telegram?.enable ||
+      process.env.TELEGRAM_ENABLE === "true" ||
+      Boolean(token && chatId);
 
     if (!enabled || !token || !chatId || !d) {
       return;
